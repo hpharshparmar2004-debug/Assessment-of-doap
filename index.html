@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RGCSM Examination</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        background: #f5f5f5;
+    }
+
+    #loginPage, #examPage, #thankYouPage {
+        display: none;
+        padding: 20px;
+    }
+
+    .container {
+        max-width: 900px;
+        margin: auto;
+    }
+
+    .question-box {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 18px;
+    }
+
+    /* FIX: MAKE OPTIONS VISIBLE & CLEAN */
+    .option-label {
+        display: block;
+        padding: 8px 0;
+        font-size: 17px;
+        cursor: pointer;
+    }
+
+    .nav-buttons {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 20px;
+    }
+    button {
+        padding: 10px 20px;
+        border: none;
+        background: #0f62fe;
+        color: white;
+        border-radius: 5px;
+        font-size: 16px;
+    }
+    #questionNumbers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 20px;
+    }
+    .qnum {
+        width: 30px;
+        height: 30px;
+        background: red;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 14px;
+    }
+    .qnum.attempted {
+        background: green;
+    }
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="container" style="display:block;">
+    <h2>RGCSM Student Login</h2>
+    <p>Enter Username (format: <b>rgcsm001</b>) and Password (numeric part only)</p>
+
+    <input id="username" placeholder="Username" style="padding:10px;width:100%;margin-bottom:10px;">
+    <input id="password" placeholder="Password" style="padding:10px;width:100%;margin-bottom:10px;" type="password">
+    <button onclick="login()">Login</button>
+
+    <p id="loginError" style="color:red;margin-top:10px;display:none;">Invalid Login</p>
+</div>
+
+<!-- EXAM PAGE -->
+<div id="examPage" class="container">
+    <h2>RGCSM Examination</h2>
+    <p><b>Student:</b> <span id="studentName"></span></p>
+
+    <div id="questionNumbers"></div>
+
+    <div id="questionContainer" class="question-box"></div>
+
+    <div class="nav-buttons">
+        <button onclick="prevQ()">Previous</button>
+        <button onclick="nextQ()">Save & Next</button>
+        <button onclick="submitExam()" style="background:blue;">Submit</button>
+    </div>
+</div>
+
+<!-- THANK YOU PAGE -->
+<div id="thankYouPage" class="container">
+    <h1>Thank You!</h1>
+    <h3>Your exam has been submitted successfully.</h3>
+</div>
+
+<script>
+/* ========= LOGIN ========= */
+
+function login() {
+    let u = document.getElementById("username").value.trim();
+    let p = document.getElementById("password").value.trim();
+
+    if (!/^rgcsm\d{3}$/.test(u)) { showError(); return; }
+
+    let num = u.slice(5);
+    if (num !== p) { showError(); return; }
+
+    document.getElementById("loginPage").style.display = "none";
+    document.getElementById("examPage").style.display = "block";
+    document.getElementById("studentName").innerText = u;
+
+    loadQuestionNumbers();
+    loadQuestion(0);
+}
+
+function showError() {
+    let e = document.getElementById("loginError");
+    e.style.display = "block";
+    setTimeout(()=> e.style.display="none", 1500);
+}
+
+/* ========= 100 MCQs ========= */
+
+let questions = [
+{q:"Which file encoding is NOT available in Notepad?",a:["UTF-8","UTF-16 LE","ASCII Extended","UTF-16 BE"],c:2},
+{q:"WordPad can save files in which of the following formats?",a:[".docx",".rtf",".pdf",".htm"],c:1},
+{q:"Which shortcut inserts the current date in Notepad?",a:["F5","Ctrl + D","Ctrl + Shift + D","Alt + D"],c:0},
+{q:"WordPad cannot directly save in which format?",a:[".txt",".rtf",".odt",".docx"],c:2},
+{q:"Maximum undo levels in classic Notepad?",a:["1","10","20","Unlimited"],c:0},
+{q:"WordPad supports which image type?",a:["SVG","BMP","WebP","TIFF"],c:1},
+{q:"Keyboard shortcut to open Replace in Notepad?",a:["Ctrl + H","Ctrl + R","Ctrl + F","Ctrl + P"],c:0},
+{q:"WordPad ruler toggle shortcut?",a:["Ctrl + Shift + R","Alt + R","No shortcut","F9"],c:2},
+{q:"Which format preserves text formatting in WordPad?",a:[".txt",".rtf",".log",".ini"],c:1},
+{q:"Notepad auto adds timestamp in which file type?",a:[".txt",".log",".inf",".doc"],c:1},
+{q:"Full form of POST:",a:["Programmable Output System Test","Power-On Self Test","Pre-Operation System Test","Port Operation Scan Test"],c:1},
+{q:"Full form of EPROM:",a:["Electrically Programmable ROM","Erasable Programmable ROM","Electronically Protected ROM","Extended PROM"],c:1},
+{q:"Full form of GUI:",a:["General User Interaction","Graphical User Interface","Graphic Utility Interaction","General Utility Interface"],c:1},
+{q:"Full form of SMTP:",a:["Simple Mail Transfer Protocol","Standard Mail Transport Process","Simple Messaging Text Program","System Mail Transfer Program"],c:0},
+{q:"Full form of URL:",a:["Universal Resource Locator","Uniform Resource Locator","Unique Reference Link","Universal Reference Link"],c:1},
+{q:"Full form of BIOS:",a:["Basic Input Output System","Binary Integrated OS","Base Input OS","Basic Internal OS"],c:0},
+{q:"Full form of PDF:",a:["Portable Document Format","Public Document File","Programmed Data File","Portable Data Framework"],c:0},
+{q:"Full form of SQL:",a:["Simple Query Language","Structured Query Language","Standard Query Logic","Sequence Query Language"],c:1},
+{q:"Full form of ALU:",a:["Automatic Logic Unit","Arithmetic and Logic Unit","Advanced Logic Utility","Arithmetic Level Utility"],c:1},
+{q:"Full form of CSS:",a:["Cascading Style Sheets","Computer Style System","Code Styling Sheet","Cascaded Script Syntax"],c:0},
+{q:"Shortcut to rename a selected file:",a:["F1","F2","F3","Ctrl+R"],c:1},
+{q:"Shortcut to close current window:",a:["Alt+F3","Alt+F4","Ctrl+F4","Shift+F4"],c:1},
+{q:"Create new virtual desktop:",a:["Win+D","Win+Ctrl+D","Win+Shift+D","Ctrl+Alt+D"],c:1},
+{q:"Open Task Manager directly:",a:["Ctrl+Alt+Delete","Ctrl+Shift+Esc","Alt+F2","Win+Alt+Esc"],c:1},
+{q:"Switch to next open window:",a:["Alt+Tab","Ctrl+Tab","Shift+Alt+Tab","Ctrl+Shift+Tab"],c:0},
+{q:"Shortcut to lock PC:",a:["Win+L","Win+K","Ctrl+L","Shift+Win+L"],c:0},
+{q:"Open Run box:",a:["Ctrl+R","Win+R","Win+Shift+R","Alt+R"],c:1},
+{q:"Minimize all windows:",a:["Win+M","Win+Shift+M","Win+D","Ctrl+D"],c:2},
+{q:"Screenshot of active window:",a:["PrintScreen","Alt+PrintScreen","Ctrl+PrintScreen","Shift+PrintScreen"],c:1},
+{q:"Shortcut to refresh window:",a:["F4","F2","F5","F3"],c:2},
+{q:"MS-DOS: Command displays system date?",a:["TIME","DATE","SYS","VERIFY"],c:1},
+{q:"Copy files including subdirectories:",a:["COPY","XCOPY","XCOPY /S","COPY /SUB"],c:2},
+{q:"Check disk errors:",a:["CHKDSK","DISKFIX","FIXDISK","FORMAT"],c:0},
+{q:"Remove a directory:",a:["DELTREE","DELETE","RMDIR","ERASE"],c:2},
+{q:"Display hidden files:",a:["DIR /S","DIR /A","DIR /H","DIR /X"],c:2},
+{q:"Clear screen command:",a:["CLEAR","CLS","CLEAN","CLR"],c:1},
+{q:"Show MS-DOS version:",a:["VER","VERSION","SYSINFO","DOSVER"],c:0},
+{q:"Change file attribute:",a:["CHGATTR","ATTRIB","SETATTR","FILEATTR"],c:1},
+{q:"View file page-wise:",a:["TYPE FILE","TYPE /P","MORE FILE","VIEW FILE"],c:2},
+{q:"Rename file:",a:["RENAME","RN","NAME","CHANGE"],c:0},
+{q:"Spelling & Grammar shortcut:",a:["F7","F5","Shift+F7","Ctrl+F7"],c:0},
+{q:"Default view of MS Word:",a:["Outline","Web Layout","Print Layout","Draft"],c:2},
+{q:"Smallest unit of text formatting:",a:["Character","Word","Line","Paragraph"],c:0},
+{q:"Mail Merge uses which file types?",a:[".mdb",".csv",".xls","All"],c:3},
+{q:"Justify text:",a:["Ctrl+L","Ctrl+J","Ctrl+E","Ctrl+R"],c:1},
+{q:"Feature preventing typing outside margins:",a:["Boundary","Text Wrap","Paragraph Lock","Word Wrap"],c:3},
+{q:"Track Changes shortcut:",a:["Ctrl+Shift+E","Ctrl+E","Alt+Shift+T","Ctrl+T"],c:0},
+{q:"Thesaurus shortcut:",a:["Shift+F7","F7","Alt+F7","Ctrl+F7"],c:0},
+{q:"Header is inserted from:",a:["Insert","Page Layout","Design","Review"],c:0},
+{q:"Not a text case option:",a:["Sentence","Title","Reverse","Toggle"],c:2},
+{q:"Excel: Count non-empty cells:",a:["COUNTA","COUNT","COUNTBLANK","COUNTIF"],c:0},
+{q:"Absolute reference symbol:",a:["@","#","$","%"],c:2},
+{q:"Not a valid chart type:",a:["Clustered Column","3D Pie","Bubble","Line-Area"],c:3},
+{q:"Edit a cell:",a:["F1","F2","F3","F4"],c:1},
+{q:"Find largest value:",a:["LARGE","MAX","GREATEST","BIG"],c:1},
+{q:"Current date:",a:["NOW","TODAY","DATE","TIME"],c:1},
+{q:"Apply filter:",a:["Ctrl+Shift+L","Ctrl+L","Ctrl+Shift+F","Ctrl+F"],c:0},
+{q:"Concatenation operator:",a:["&","%","+","#"],c:0},
+{q:"Pivot Table used for:",a:["Sorting","Filtering","Summarizing","Formatting"],c:2},
+{q:"Macro-enabled file extension:",a:[".xlsx",".xlsm",".xls",".xltx"],c:1},
+{q:"Start slideshow:",a:["F5","Shift+F5","Ctrl+F5","Alt+F5"],c:0},
+{q:"Slide Master used for:",a:["Animations","Templates","Formatting all slides","Adding audio"],c:2},
+{q:"Transition applied to:",a:["Text","Objects","Entire slide","Paragraph"],c:2},
+{q:"Animation Pane from:",a:["View","Insert","Animations","Slide Show"],c:2},
+{q:"Duplicate slide:",a:["Ctrl+D","Ctrl+Shift+S","Ctrl+Alt+D","Shift+D"],c:0},
+{q:"Default PPT extension:",a:[".ppt",".pptx",".pptm",".pptt"],c:1},
+{q:"Loop slideshow:",a:["Animation","Rehearse","Set Up Show","Sorter"],c:2},
+{q:"Rehearse Timing shortcut:",a:["F8","Shift+F8","Alt+Shift+T","F5"],c:2},
+{q:"Group objects:",a:["Ctrl+G","Ctrl+Shift+G","Alt+G","Ctrl+M"],c:0},
+{q:"Presenter view works on:",a:["Single monitor","Dual monitor","Projector","None"],c:1},
+{q:"Access: Object storing data:",a:["Forms","Queries","Tables","Reports"],c:2},
+{q:"Primary key ensures:",a:["Sorting","Filtering","Uniqueness","Formatting"],c:2},
+{q:"Invalid relationship:",a:["One-One","One-Many","Many-Many","Infinite"],c:3},
+{q:"SQL stands for:",a:["Structured Query Language","Simple Query Log","Structured Question Logic","Sequential Query List"],c:0},
+{q:"Data modification query:",a:["Select","Action","Parameter","Crosstab"],c:1},
+{q:"Default table view:",a:["Datasheet","Design","Pivot","Diagram"],c:0},
+{q:"AutoNumber size:",a:["4 bytes","8 bytes","16 bytes","2 bytes"],c:0},
+{q:"Invalid data type:",a:["Hyperlink","Attachment","Image","OLE"],c:2},
+{q:"Referential Integrity prevents:",a:["Duplicates","Invalid foreign keys","Redundant tables","Nulls"],c:1},
+{q:"Reports mainly for:",a:["Entry","Printing","Searching","Sorting"],c:1},
+{q:"HTML is:",a:["Programming","Markup","Styling","Database"],c:1},
+{q:"Correct DOCTYPE:",a:["&lt;!DOCTYPE HTML5&gt;","&lt;!DOCTYPE html&gt;","&lt;!HTML5&gt;","&lt;doctype&gt;"],c:1},
+{q:"Emphasized text tag:",a:["&lt;e&gt;","&lt;em&gt;","&lt;italic&gt;","&lt;i&gt;"],c:1},
+{q:"Metadata tag:",a:["&lt;meta&gt;","&lt;head&gt;","&lt;code&gt;","&lt;link&gt;"],c:0},
+{q:"Line break tag:",a:["&lt;break&gt;","&lt;br&gt;","&lt;lb&gt;","&lt;hr&gt;"],c:1},
+{q:"Not supported in HTML5:",a:["&lt;font&gt;","&lt;p&gt;","&lt;hr&gt;","&lt;h1&gt;"],c:0},
+{q:"Semantic tag:",a:["&lt;div&gt;","&lt;b&gt;","&lt;section&gt;","&lt;font&gt;"],c:2},
+{q:"Correct image tag:",a:["&lt;image&gt;","&lt;img url&gt;","&lt;img src&gt;","&lt;pic&gt;"],c:2},
+{q:"Table header tag:",a:["&lt;th&gt;","&lt;thead&gt;","&lt;td&gt;","&lt;tr&gt;"],c:0},
+{q:"Internal linking attribute:",a:["href","id","src","alt"],c:1},
+{q:"HTML comment:",a:["/* */","&lt;!-- --&gt;","#","//"],c:1},
+{q:"Open link in new tab:",a:["target=new","target=_blank","window=new","window=blank"],c:1},
+{q:"Form method hiding data:",a:["GET","POST","SEND","HIDE"],c:1},
+{q:"Video tag:",a:["&lt;movie&gt;","&lt;media&gt;","&lt;video&gt;","&lt;vid&gt;"],c:2},
+{q:"Required img attribute:",a:["border","src","id","width"],c:1},
+{q:"Bold text:",a:["&lt;strong&gt;","&lt;b&gt;","Both","&lt;bold&gt;"],c:2},
+{q:"Storage with no expiry:",a:["Cookies","LocalStorage","SessionStorage","Cache"],c:1},
+{q:"Unordered list tag:",a:["&lt;list&gt;","&lt;ul&gt;","&lt;ol&gt;","&lt;li&gt;"],c:1},
+{q:"Inline container:",a:["&lt;div&gt;","&lt;span&gt;","&lt;section&gt;","&lt;aside&gt;"],c:1},
+{q:"Character entity for '&lt;':",a:["&amp;lt;","&amp;less;","&amp;l;","&lt;char&gt;"],c:0}
+];
+
+/* ========= EXAM LOGIC ========= */
+
+let current = 0;
+let answers = Array(questions.length).fill(null);
+let examLocked = false;
+
+function loadQuestionNumbers(){
+    let box = document.getElementById("questionNumbers");
+    box.innerHTML = "";
+
+    questions.forEach((_, i)=>{
+        let div = document.createElement("div");
+        div.className = "qnum";
+        div.innerText = i+1;
+        div.onclick = ()=> loadQuestion(i);
+        box.appendChild(div);
+    });
+}
+
+function updateNumberColors(){
+    let nums = document.querySelectorAll(".qnum");
+    nums.forEach((n,i)=>{
+        if(answers[i] !== null) n.classList.add("attempted");
+        else n.classList.remove("attempted");
+    });
+}
+
+function loadQuestion(i){
+    if(examLocked) return;
+
+    current = i;
+    let q = questions[i];
+    let box = document.getElementById("questionContainer");
+
+    box.innerHTML = 
+        `<p><strong>Q${i+1}. ${q.q}</strong></p>` +
+        q.a.map((o,idx)=>
+            `<label class="option-label"><input type="radio" name="opt" value="${idx}" ${answers[i]===idx?"checked":""}> ${o}</label>`
+        ).join("");
+
+    updateNumberColors();
+}
+
+function nextQ(){
+    saveSelected();
+    if(current < questions.length-1) loadQuestion(current+1);
+}
+function prevQ(){
+    saveSelected();
+    if(current > 0) loadQuestion(current-1);
+}
+function saveSelected(){
+    let sel = document.querySelector("input[name=opt]:checked");
+    if(sel) answers[current] = parseInt(sel.value);
+    updateNumberColors();
+}
+function submitExam(){
+    saveSelected();
+    examLocked = true;
+    document.getElementById("examPage").style.display = "none";
+    document.getElementById("thankYouPage").style.display = "block";
+}
+</script>
+
+</body>
+</html>
